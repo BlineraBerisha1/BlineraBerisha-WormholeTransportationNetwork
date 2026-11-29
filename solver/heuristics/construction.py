@@ -33,7 +33,7 @@ class RouteConstruction:
             potential=self.potential_cache[key]
             noise=float(self.rng.choice([0.,.00001,.000025,.00005,.000085,.00013]))
             random_seed=int(self.rng.integers(1,2**31-1))
-            row,n,cost,_=_build_one(g.offsets,g.targets,g.means,g.variances,g.dest_edges,
+            row, n, cost, _ = _build_one( g.offsets, g.targets, g.means, g.variances, ending,
                       origins,g.delays[ship] if origin is None else np.float32(0),np.float32(lo),np.float32(hi),
                       lam,noise,occupancy,random_seed,limit,potential,self.discount,endpoint,
                       -1 if origin is None else int(origin))
