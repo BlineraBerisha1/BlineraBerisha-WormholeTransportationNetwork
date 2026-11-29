@@ -1,7 +1,4 @@
 """Active competitive solver coordinating construction, ALNS and official checks.
-
-No genetic algorithm is used. Core search logic was moved from the original
-solver/competitive.py without changing path search, scoring or acceptance.
 """
 import json
 import time
