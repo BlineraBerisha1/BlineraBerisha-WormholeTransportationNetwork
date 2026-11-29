@@ -5,6 +5,7 @@ venv/
 env/
 .vscode/
 .idea/
+fresh_results/
 .pytest_cache/
 .coverage
 *.log
