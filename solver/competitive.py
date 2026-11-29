@@ -5,6 +5,8 @@ solver.model, solver.heuristics and solver.search.
 Run ``python -m solver.competitive --minutes 5`` to search.
 """
 import argparse
+from html import parser
+from html import parser
 from pathlib import Path
 from solver.paths import ROOT
 from solver.data.csr import CSRNetwork
@@ -16,7 +18,19 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,default=ROOT/'data/database.npz')
     parser.add_argument('--output-dir',type=Path,default=ROOT/'results')
-    parser.add_argument('--resume',type=Path,default=None)
+    start_mode = parser.add_mutually_exclusive_group()
+
+start_mode.add_argument(
+    '--resume',
+    type=Path,
+    default=None
+)
+
+start_mode.add_argument(
+    '--from-example',
+    action='store_true',
+    help='Start exclusively from the official ESA example'
+)
     parser.add_argument('--minutes',type=float,default=10.)
     parser.add_argument('--seed',type=int,default=20261115)
     parser.add_argument('--construction-trials',type=int,default=40)
@@ -24,9 +38,14 @@ def main():
     parser.add_argument('--alns-trials',type=int,default=30)
     parser.add_argument('--discount',type=float,default=.80,help='Discount factor for Lagrangian graph lookahead, 0..1')
     args=parser.parse_args()
+  if args.from_example and (args.output_dir/'best_solution.npy').exists():
+    parser.error('Use a new output directory with --from-example')
     opt=CompetitiveSolver(args.data,args.output_dir,args.seed)
     opt.discount=args.discount
-    opt.init([args.resume] if args.resume is not None else [])
+    opt.init(
+    [args.resume] if args.resume is not None else [],
+    from_example=args.from_example
+)
     opt.run(args.minutes,args.construction_trials,args.windows,args.alns_trials)
 
 if __name__=='__main__':main()
