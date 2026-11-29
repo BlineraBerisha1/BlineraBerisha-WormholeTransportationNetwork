@@ -52,11 +52,18 @@ class CompetitiveSolver(NeighborhoodMoves, RouteConstruction):
                 self.history=json.loads(path.read_text())
                 if not isinstance(self.history,list):self.history=[]
             except (ValueError, OSError):self.history=[]
-    def init(self, candidates=()):
-        self._read_history()
-        all_candidates=[self.output/'best_solution.npy',ROOT/'results/best_solution.npy',ROOT/'data/example.npy']
-        all_candidates.extend(Path(p) for p in candidates)
-        selected=None
+    def init(self, candidates=(), from_example=False):
+        if from_example:
+            all_candidates = [ROOT/'data/example.npy']
+        elif candidates:
+            all_candidates = [Path(p) for p in candidates]
+        else:
+            self._read_history()
+            all_candidates = [
+                self.output/'best_solution.npy',
+                ROOT/'data/example.npy'
+            ]
+        selected = None
         for f in dict.fromkeys(all_candidates):
             if not f.exists():continue
             try:
