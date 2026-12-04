@@ -7,11 +7,6 @@
 
 **Optimizing spaceship routes using graph algorithms and heuristic search**
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![Fitness](https://img.shields.io/badge/Fitness-308.058651-blue)
-![Feasible](https://img.shields.io/badge/Feasible-Yes-success)
-![Tests](https://img.shields.io/badge/Tests-9%20Passed-success)
-
 </div>
 
 ---
