@@ -40,6 +40,8 @@ def main():
         help='Start exclusively from the official ESA example'
     )
 
+    parser.add_argument('--polish-only', action='store_true',
+                        help='Run targeted short-bridge repair from the initial checkpoint')
     parser.add_argument('--minutes', type=float, default=10.)
     parser.add_argument('--seed', type=int, default=20261115)
     parser.add_argument('--construction-trials', type=int, default=40)
@@ -54,6 +56,10 @@ def main():
     )
 
     args = parser.parse_args()
+
+    # A polishing experiment must not overwrite the original checkpoint.
+    if args.polish_only and (args.output_dir/'best_solution.npy').exists():
+        parser.error('Use a new output directory with --polish-only')
 
     # Protect existing optimized solutions.
     if args.from_example and (args.output_dir/'best_solution.npy').exists():
@@ -73,6 +79,14 @@ def main():
         [args.resume] if args.resume is not None else [],
         from_example=args.from_example
     )
+
+    if args.polish_only:
+        import time
+        from solver.search.polish import polish
+        polish(opt, time.monotonic() + max(0, args.minutes)*60)
+        opt._save('final_official_validation')
+        print('FINAL OFFICIAL', list(map(float, opt.official(opt.best_x))), flush=True)
+        return
 
     opt.run(
         args.minutes,
