@@ -7,7 +7,10 @@
 
 **Optimizing spaceship routes using graph algorithms and heuristic search**
 
-**Best Fitness: `309.92642697`**
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Fitness](https://img.shields.io/badge/Fitness-308.058651-blue)
+![Feasible](https://img.shields.io/badge/Feasible-Yes-success)
+![Tests](https://img.shields.io/badge/Tests-9%20Passed-success)
 
 </div>
 
@@ -21,11 +24,13 @@ The task is to find efficient routes for 12 spaceships traveling through a large
 
 Each spaceship must reach the same destination while respecting path and arrival-time constraints.
 
-The main objective is to **minimize the maximum travel cost among all 12 spaceships**.
+The main objective is to **minimize the maximum accumulated variance cost among all 12 spaceships**.
 
 This is not a simple shortest-path problem because the routes must also satisfy timing requirements and account for penalties caused by repeated node visits.
 
-##  The Network
+---
+
+## The Network
 
 | Property | Value |
 |:---|---:|
@@ -42,7 +47,13 @@ Each wormhole contains two important values:
 - **Mean:** Expected travel time.
 - **Variance:** Travel uncertainty contributing to the route cost.
 
-A valid solution must respect allowed starting nodes, existing directed connections, the jump limit, and the shared arrival window.
+A valid solution must respect:
+
+- Allowed starting nodes.
+- Existing directed connections.
+- Maximum number of jumps.
+- The common destination.
+- The shared arrival-time window.
 
 ---
 
@@ -50,7 +61,7 @@ A valid solution must respect allowed starting nodes, existing directed connecti
 
 I approached the problem using **graph-based heuristics and iterative optimization**.
 
-Rather than searching through every possible combination of routes, I used efficient data structures and improvement strategies to explore promising solutions.
+Instead of exploring every possible combination of routes, I used efficient data structures and search strategies to construct and improve promising solutions.
 
 ### 1. Graph Representation
 
@@ -60,46 +71,99 @@ The competitive solver uses a **Compressed Sparse Row (CSR)** representation, al
 
 ### 2. Route Construction
 
-Initial candidate routes are constructed using a heuristic that considers:
+Candidate routes are constructed using a heuristic that considers:
 
-- Wormhole variance
-- Expected travel time
-- Allowed starting nodes
-- Arrival-time constraints
-- Repeated node usage
+- Wormhole variance.
+- Expected travel time.
+- Allowed starting nodes.
+- Arrival-time constraints.
+- Repeated node usage.
 
-A Lagrangian-inspired scoring function balances travel time and route cost.
+A Lagrangian-inspired scoring function balances the variance cost and required travel time.
+
+The construction process also uses discounted graph lookahead to identify promising future connections.
 
 ### 3. Coordinating the Spaceships
 
 The routes cannot be optimized independently.
 
-All 12 ships must arrive within the same allowed time window, so the solver constructs and adjusts paths while considering the arrival times of the other ships.
+All 12 spaceships must arrive within the same allowed time window. Therefore, the solver constructs and adjusts routes while considering the arrival times and node usage of the other ships.
 
-### 4. Improving the Worst Route
+Occupancy penalties discourage multiple spaceships from visiting the same nodes.
 
-The optimization objective depends on the spaceship with the highest cost.
+### 4. Large Neighborhood Search
 
-I therefore focused on improving the **bottleneck ship** using:
+The optimization objective depends on the spaceship with the highest accumulated cost.
 
-- Local search
-- Segment replacement
-- Variable-length route reconstruction
-- Adaptive Large Neighborhood Search (ALNS)
+The solver focuses on expensive routes using an ALNS-inspired large neighborhood search approach.
 
-These strategies explore alternative paths while attempting to preserve feasibility.
+The main improvement operations are:
 
-### 5. Verification and Saving
+- Variable-length segment replacement.
+- Complete route reconstruction.
+- Bottleneck-focused optimization.
+- Construction restarts using shifted arrival windows.
+
+These operations explore alternative route structures while attempting to preserve feasibility.
+
+### 5. Short-Segment Polishing
+
+An additional optimization phase was introduced to improve the existing solution after the main search reached a plateau.
+
+This phase uses **bounded Depth-First Search (DFS)** to find lower-cost replacements for short route segments.
+
+The algorithm:
+
+- Dynamically selects the two most expensive spaceship routes.
+- Selects segments containing 2–6 jumps.
+- Searches for alternative directed connections.
+- Prioritizes edges with lower variance.
+- Prunes paths that cannot improve the original segment cost.
+- Avoids occupied nodes and repeated visits within the replacement.
+- Respects the remaining arrival-time and jump constraints.
+
+Only officially verified improvements are accepted.
+
+This additional phase improved the previous fitness of **309.92642697** to **308.05865136**.
+
+### 6. Verification and Saving
 
 Candidate solutions are first evaluated using a faster internal evaluator.
 
-Promising improvements are then checked against the original ESA evaluation function.
+Promising candidates are then checked using the original ESA evaluation function.
 
-Only officially feasible improvements are saved, allowing optimization to continue from the best existing solution.
+The solver saves officially feasible improvements and may also accept equal-fitness candidates that reduce the total internal route cost.
+
+The original ESA evaluator and network database remain unchanged.
 
 ---
 
-##  Project Structure
+## Algorithm Workflow
+
+```mermaid
+flowchart TD
+    A[Load network database] --> B[Build sparse graph]
+    B --> C[Load feasible starting solution]
+    C --> D[Select optimization mode]
+    D --> E[Route construction and neighborhood search]
+    D --> F[Short-segment DFS polishing]
+    E --> G[Fast candidate evaluation]
+    F --> G
+    G --> H{Promising candidate?}
+    H -->|No| I[Continue search]
+    H -->|Yes| J[Official ESA evaluation]
+    J --> K{Feasible improvement or accepted tie?}
+    K -->|No| I
+    K -->|Yes| L[Save best checkpoint]
+    L --> I
+    I --> M{Search finished?}
+    M -->|No| D
+    M -->|Yes| N[Final verification and results]
+```
+
+---
+
+## Project Structure
 
 ```text
 WormholeTransportationNetwork/
@@ -111,15 +175,23 @@ WormholeTransportationNetwork/
 ├── solver/
 │   ├── competitive.py
 │   ├── optimize.py
-│   ├── path.py
+│   ├── paths.py
 │   │
 │   ├── data/
 │   ├── model/
 │   ├── evaluation/
 │   ├── heuristics/
+│   │
 │   ├── search/
+│   │   ├── alns.py
+│   │   ├── moves.py
+│   │   └── polish.py
+│   │
 │   ├── output/
 │   └── tests/
+│       ├── test_competitive.py
+│       ├── test_final_solution.py
+│       └── test_polish.py
 │
 ├── results/
 │   ├── best_solution.npy
@@ -142,16 +214,20 @@ WormholeTransportationNetwork/
 
 | File | Purpose |
 |:---|:---|
-| `run_competitive.py` | Runs the main competitive solver |
-| `solver/competitive.py` | Route construction and ALNS optimization |
-| `solver/optimize.py` | Local route improvement |
-| `verify.py` | Checks a solution using the original evaluator |
-| `SpOC2_independent_audit.py` | Independently audits the final solution |
-| `results/` | Stores solutions, metrics and submission files |
+| `run_competitive.py` | Entry point for the competitive solver |
+| `solver/competitive.py` | Command-line configuration |
+| `solver/search/alns.py` | Main optimization and candidate acceptance |
+| `solver/search/moves.py` | Route reconstruction operations |
+| `solver/search/polish.py` | Short-segment DFS optimization |
+| `solver/evaluation/fast.py` | Fast candidate evaluation |
+| `verify.py` | Official solution verification |
+| `SpOC2_independent_audit.py` | Independent solution audit |
+| `wormhole_udp.py` | Original ESA evaluator |
+| `results/` | Final solution and verification reports |
 
 ---
 
-##  Installation & Usage
+## Installation & Usage
 
 ### 1. Clone the Repository
 
@@ -166,98 +242,195 @@ cd BlineraBerisha-WormholeTransportationNetwork
 python -m pip install -r requirements.txt
 ```
 
-The project uses Python with NumPy, Numba, NetworkX, Matplotlib, Loguru and pytest.
-
 ### 3. Verify the Existing Solution
 
 ```powershell
 python verify.py
 ```
 
-### 4. Run the Optimization
+This evaluates the saved solution using the original ESA evaluator.
+
+### 4. Run the Main Optimization
 
 ```powershell
 python run_competitive.py --minutes 10
 ```
 
-The solver starts from an existing feasible checkpoint and attempts to improve it.
+By default, the solver starts from an available feasible checkpoint and attempts to improve it.
 
-The search duration can be changed using the `--minutes` argument.
+### 5. Start from the Official ESA Example
 
-### 5. Run the Tests
+```powershell
+python -m solver.competitive --from-example --output-dir fresh_results --minutes 10 --seed 20261115
+```
+
+This starts exclusively from the original ESA example rather than the previously optimized solution.
+
+The generated results are saved separately, preserving the final submitted solution.
+
+### 6. Run Short-Segment Polishing
+
+```powershell
+python -m solver.competitive --resume results/best_solution.npy --output-dir polish_results --polish-only --minutes 2 --seed 701
+```
+
+This runs the additional polishing phase using an existing feasible checkpoint.
+
+The output directory must not already contain a saved solution.
+
+### 7. Run Automated Tests
 
 ```powershell
 python -m pytest solver/tests -q
 ```
 
-### 6. Independent Audit
+Expected result:
+
+```text
+9 passed
+```
+
+### 8. Independent Audit
 
 ```powershell
 python SpOC2_independent_audit.py
 ```
 
-The audit checks the challenge files, graph connections, routes and costs independently.
+The audit independently checks the challenge files, graph connections, route constraints and calculated costs.
 
 ---
 
-##  Final Results
+## Final Results
 
 The final saved solution was evaluated using the original ESA SpOC2 evaluation function.
 
 | Metric | Result |
 |:---|---:|
-| **Best Fitness** | **309.92642697** |
-| Feasible Solution |  Yes |
+| **Best Fitness** | **308.05865136** |
+| Feasible Solution | Yes |
 | Origin Violations | 0 |
 | Path Violations | 0 |
-| Window Violation | -0.00153619 |
+| Window Violation | -0.00045472 |
 | Bottleneck Ship | 12 |
+| Automated Tests | 9/9 Passed |
+| Independent Audit | Passed |
 
-**A lower fitness value represents a better solution.**
+### Fitness Improvement
+
+| Optimization Stage | Fitness |
+|:---|---:|
+| Official ESA example | 1243.89051172 |
+| Previous optimized solution | 309.92642697 |
+| Final polished solution | **308.05865136** |
+
+The final solution achieves an approximately **75.23% reduction in fitness** compared to the official starting example.
+
+The polishing phase provides an additional improvement of approximately **0.60%** over the previous optimized solution.
+
+A lower fitness value represents a better solution.
 
 The negative window violation confirms that the arrival-time constraint is satisfied.
 
 The saved solution and verification reports are available in the [`results/`](results/) directory.
 
+### Reproducibility
+
+The solver supports configurable random seeds and separate output directories.
+
+The improvement from 309.92642697 to 308.05865136 was reproduced using the previous optimized checkpoint, seed 701 and a two-minute polishing budget.
+
+The search is stochastic and time-limited. Results from fresh runs may vary depending on the random seed, available execution time and hardware.
+
+The saved final solution can be verified independently without rerunning the optimization.
+
 ---
 
-##  Time & Space Complexity
+## Time & Space Complexity
 
 Let:
 
-- `n` = Number of nodes
-- `m` = Number of edges
-- `L` = Maximum route length
-- `d` = Maximum outgoing node degree
+- `n` = Number of nodes.
+- `m` = Number of directed edges.
+- `L` = Maximum route length.
+- `d` = Maximum outgoing node degree.
+- `s` = Number of spaceships.
+- `I` = Number of graph lookahead iterations.
+- `T` = Number of construction trials.
+- `h` = Maximum DFS repair depth.
+- `C` = Number of evaluated candidates.
 
 ### Time Complexity
 
 | Operation | Complexity |
 |:---|:---|
-| Reading the network | O(m) |
-| Sorting edges | O(m log m) |
-| Constructing one trial route | O(L × d) |
-| Graph preprocessing(dense worst case) | O(n² log n)) |
+| Reading the network | O(n + m) |
+| Sorting graph edges | O(m log m) |
+| CSR construction after sorting | O(n + m) |
+| One graph lookahead calculation | O(I × (n + m)) |
+| Constructing one trial route | O(n + L × d) |
+| Multiple route construction trials | O(T × (n + L × d)) |
+| Sorting visits for fast evaluation | O(sL log(sL)) |
+| Short-segment DFS repair, theoretical worst case | O(h × d^h) |
 
-Graph preprocessing time complexity: O(m log m)
-In the dense worst case, where m = O(n²), this becomes O(n² log n).
-The full optimization also depends on the number of candidate routes evaluated.
+The graph preprocessing complexity is:
+
+**O(m log m + n)**
+
+For a dense graph, where m = O(n²), this becomes:
+
+**O(n² log n)**
+
+The theoretical complexity of Depth-First Search increases exponentially with the search depth.
+
+However, the polishing implementation limits the depth to six jumps and uses cost pruning and an expansion limit to reduce the practical search effort.
+
+The total optimization complexity also depends on the number of construction trials, cached lookahead calculations, evaluated candidates and the configured execution-time budget.
+
+The solver is heuristic and does not guarantee a globally optimal solution.
 
 ### Space Complexity
 
-The graph is stored using a Compressed Sparse Row (CSR) representation.
+The CSR graph representation requires:
 
-Space Complexity: O(n + m)
+**O(n + m)**
 
-For a dense graph with O(n²) edges, the worst-case graph storage complexity is O(n²).
+Additional memory is required for:
 
-Additional memory is used for candidate paths, cached lookahead values, and optimization data.
+| Component | Space Complexity |
+|:---|:---|
+| Sparse graph storage | O(n + m) |
+| Spaceship routes | O(sL) |
+| Visited nodes and occupancy | O(n) |
+| One graph lookahead vector | O(n) |
+| DFS repair state | O(h) |
+| Sorted edge indices for polishing | O(m) |
+
+For a fixed number of cached vectors and bounded search parameters, the dominant working-memory complexity is:
+
+**O(n + m + sL)**
+
+Additional memory is used for cached endpoint information, optimization history and official evaluation structures.
+
+For a dense graph, the graph storage alone has a worst-case complexity of O(n²).
 
 ---
 
-##  References
+## Technologies Used
 
-- [ESA SpOC2 Challenge](https://optimise.esa.int/challenge/spoc-2-wormhole-transportation-network/About)
+| Technology | Purpose |
+|:---|:---|
+| Python | Main implementation |
+| NumPy | Numerical operations and route representation |
+| Numba | Accelerated route construction and DFS search |
+| NetworkX | Graph operations in the official evaluator |
+| pytest | Automated testing |
+| Git & GitHub | Version control |
+
+---
+
+## References
+
+- [ESA SpOC2 Wormhole Transportation Network Challenge](https://optimise.esa.int/challenge/spoc-2-wormhole-transportation-network/About)
 - [ESA GECCO Competition](https://www.esa.int/gsp/ACT/projects/gecco-2023-competition/)
 
 ---
@@ -266,8 +439,10 @@ Additional memory is used for candidate paths, cached lookahead values, and opti
 
 **Design and Analysis of Algorithms Project**
 
-Made with Python 
+University of Prishtina — FIEK
 
-Blinera Berisha
+Made with Python
+
+**Blinera Berisha**
 
 </div>
