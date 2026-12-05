@@ -153,25 +153,35 @@ The original ESA evaluator and network database remain unchanged.
 ```mermaid
 flowchart TD
     A[Load network database] --> B[Build sparse graph]
-    B --> C[Load feasible starting solution]
+    B --> C[Load and verify feasible starting solution]
     C --> D[Select optimization mode]
-    D --> E[Route construction and neighborhood search]
-    D --> F[Short-segment DFS polishing]
-    E --> G[Fast candidate evaluation]
-    F --> G
-    G --> H{Promising candidate?}
-    H -->|No| I[Continue search]
-    H -->|Yes| J[Official ESA evaluation]
-    J --> K{Feasible improvement or accepted tie?}
-    K -->|No| I
-    K -->|Yes| L[Save best checkpoint]
-    L --> I
-    I --> M{Search finished?}
-    M -->|No| D
-    M -->|Yes| N[Final verification and results]
-```
 
----
+    D --> E[Route construction and ALNS]
+    D --> F[Short-segment DFS polishing]
+    D --> P[Resource-constrained Beam Search]
+
+    E --> G[Generate candidate solution]
+    F --> G
+    P --> G
+
+    G --> H[Fast candidate evaluation]
+    H --> I{Promising candidate?}
+
+    I -->|Yes| J[Original ESA evaluation]
+    I -->|No| M{Stopping condition reached?}
+
+    J --> K{Feasible improvement or accepted tie?}
+
+    K -->|Yes| L[Save best checkpoint]
+    K -->|No| M
+    L --> M
+
+    M -->|No| N[Continue selected optimization mode]
+    N --> G
+
+    M -->|Yes| O[Final official verification]
+    O --> Q[Export solution and verification reports]
+```
 
 ## Project Structure
 
