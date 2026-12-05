@@ -1,7 +1,5 @@
 """Earlier, optional stochastic two-hop rewiring search.
 
-This implementation is retained because it is real, working algorithmic code.
-The primary active optimizer is solver.search.alns.CompetitiveSolver.
 """
 from pathlib import Path
 import json

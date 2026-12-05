@@ -1,6 +1,5 @@
 """Independent, read-only audit of an ESA SpOC2 saved solution.
 
-Place this script next to verify.py in the project directory. Run:
     python SpOC2_independent_audit.py
 
 It deliberately does not call solver.competitive, solver.optimize, or the

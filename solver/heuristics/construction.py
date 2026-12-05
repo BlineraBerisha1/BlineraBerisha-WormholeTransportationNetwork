@@ -1,6 +1,4 @@
 """Candidate ship routes, arrival-window targeting, graph lookahead and occupancy.
-
-These methods are part of the actual competitive optimization algorithm.
 """
 import numpy as np
 from solver.heuristics.route_builder import _build_one, _node_potentials

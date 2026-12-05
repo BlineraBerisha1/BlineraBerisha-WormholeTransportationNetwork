@@ -1,7 +1,4 @@
 """Earlier local-search CLI and backward-compatible import path.
-
-The active competitive solver is ``python -m solver.competitive``.
-The local-search implementation is now ``solver.heuristics.local_search``.
 """
 import argparse
 from pathlib import Path
