@@ -121,7 +121,22 @@ Only officially verified improvements are accepted.
 
 This additional phase improved the previous fitness of **309.92642697** to **308.05865136**.
 
-### 6. Verification and Saving
+### 6. Resource-Constrained Beam Search
+
+The greedy route constructor chooses one next node at a time. Beam search instead maintains up to **B** promising partial paths at each depth.
+
+For each candidate extension, the ranking combines:
+
+- Accumulated variance (lower is better).
+- Signed progress toward the required arrival time, weighted by a Lagrange price.
+- Discounted graph lookahead.
+- Optional random noise for exploration.
+
+The algorithm keeps the best candidate for each end node, then selects the best B candidates overall. It avoids repeated nodes and source nodes occupied by other ships, and tests whether a route can reach the destination within the arrival interval and 500-jump limit. Each trial targets the most expensive ship. The official evaluator decides whether to accept the new solution.
+
+Two runs with beam widths 96 and 192 improved the score from **308.05865136** to **297.59382591**, then to **294.27482356**.
+
+### 7. Verification and Saving
 
 Candidate solutions are first evaluated using a faster internal evaluator.
 
@@ -180,13 +195,18 @@ WormholeTransportationNetwork/
 │   ├── search/
 │   │   ├── alns.py
 │   │   ├── moves.py
-│   │   └── polish.py
+│   │   ├── polish.py
+│   │   └── beam_search.py
 │   │
 │   ├── output/
 │   └── tests/
 │       ├── test_competitive.py
 │       ├── test_final_solution.py
-│       └── test_polish.py
+│       ├── test_polish.py
+│       └── test_beam_search.py
+│
+├── checkpoints/
+│   └── polished_308.npy
 │
 ├── results/
 │   ├── best_solution.npy
@@ -214,6 +234,8 @@ WormholeTransportationNetwork/
 | `solver/search/alns.py` | Main optimization and candidate acceptance |
 | `solver/search/moves.py` | Route reconstruction operations |
 | `solver/search/polish.py` | Short-segment DFS optimization |
+| `solver/search/beam_search.py` | Resource-constrained beam search |
+| `checkpoints/polished_308.npy` | Previous verified checkpoint for reproducing the beam-search improvement |
 | `solver/evaluation/fast.py` | Fast candidate evaluation |
 | `verify.py` | Official solution verification |
 | `SpOC2_independent_audit.py` | Independent solution audit |
@@ -273,7 +295,19 @@ This runs the additional polishing phase using an existing feasible checkpoint.
 
 The output directory must not already contain a saved solution.
 
-### 7. Run Automated Tests
+### 7. Reproduce the Beam Search Improvement
+
+The previous verified checkpoint is included separately, so the improvement can be reproduced without overwriting the final result. Run from the repository root using new output directories:
+
+```powershell
+python -m solver.search.beam_search --resume checkpoints/polished_308.npy --output-dir reproduce_beam_1 --minutes 10 --width 96 --seed 112 --target 299.99 --iterations 3
+python -m solver.search.beam_search --resume reproduce_beam_1/best_solution.npy --output-dir reproduce_beam_2 --minutes 10 --width 192 --seed 123 --target 270 --iterations 42
+python verify.py --solution reproduce_beam_2/best_solution.npy --output-dir verified_294
+```
+
+Expected scores: approximately 297.593826 and 294.274824, respectively. The iteration limit and random seed improve reproducibility; results may vary between dependency versions and platforms.
+
+### 8. Run Automated Tests
 
 ```powershell
 python -m pytest solver/tests -q
@@ -282,10 +316,10 @@ python -m pytest solver/tests -q
 Expected result:
 
 ```text
-9 passed
+10 passed
 ```
 
-### 8. Independent Audit
+### 9. Independent Audit
 
 ```powershell
 python SpOC2_independent_audit.py
@@ -301,13 +335,13 @@ The final saved solution was evaluated using the original ESA SpOC2 evaluation f
 
 | Metric | Result |
 |:---|---:|
-| **Best Fitness** | **308.05865136** |
+| **Best Fitness** | **294.27482356** |
 | Feasible Solution | Yes |
 | Origin Violations | 0 |
 | Path Violations | 0 |
-| Window Violation | -0.00045472 |
-| Bottleneck Ship | 12 |
-| Automated Tests | 9/9 Passed |
+| Window Violation | -0.00069451 |
+| Bottleneck Ship | 1 |
+| Automated Tests | 10/10 Passed |
 | Independent Audit | Passed |
 
 ### Fitness Improvement
@@ -316,11 +350,13 @@ The final saved solution was evaluated using the original ESA SpOC2 evaluation f
 |:---|---:|
 | Official ESA example | 1243.89051172 |
 | Previous optimized solution | 309.92642697 |
-| Final polished solution | **308.05865136** |
+| Short-segment polishing | 308.05865136 |
+| Beam search (width 96) | 297.59382591 |
+| Final beam search (width 192) | **294.27482356** |
 
-The final solution achieves an approximately **75.23% reduction in fitness** compared to the official starting example.
+The final solution achieves an approximately **76.34% reduction in fitness** compared to the official starting example.
 
-The polishing phase provides an additional improvement of approximately **0.60%** over the previous optimized solution.
+The beam-search phase improves the polished checkpoint by approximately **4.47%**. Ships 1 and 12 improved from 308.05105029 and 308.05865136 to 294.27482356 and 287.46547643; the other ten routes remained unchanged.
 
 A lower fitness value represents a better solution.
 
@@ -334,7 +370,7 @@ The solver supports configurable random seeds and separate output directories.
 
 The improvement from 309.92642697 to 308.05865136 was reproduced using the previous optimized checkpoint, seed 701 and a two-minute polishing budget.
 
-The search is stochastic and time-limited. Results from fresh runs may vary depending on the random seed, available execution time and hardware.
+The beam-search improvement was reproduced independently using the two fixed-seed commands above. The search is stochastic and time-limited. Results from fresh runs may vary depending on the random seed, available execution time and hardware.
 
 The saved final solution can be verified independently without rerunning the optimization.
 
@@ -353,6 +389,8 @@ Let:
 - `T` = Number of construction trials.
 - `h` = Maximum DFS repair depth.
 - `C` = Number of evaluated candidates.
+- `B` = Beam width (maximum retained partial paths).
+- `R` = Number of beam-search trials.
 
 ### Time Complexity
 
@@ -366,6 +404,8 @@ Let:
 | Multiple route construction trials | O(T × (n + L × d)) |
 | Sorting visits for fast evaluation | O(sL log(sL)) |
 | Short-segment DFS repair, theoretical worst case | O(h × d^h) |
+| One beam-search trial (including lookahead) | O(I(n + m) + L(Bd + n log n + B(n + L))) |
+| R beam-search trials | O(R × (I(n + m) + L(Bd + n log n + B(n + L)))) |
 
 The graph preprocessing complexity is:
 
@@ -378,6 +418,8 @@ For a dense graph, where m = O(n²), this becomes:
 The theoretical complexity of Depth-First Search increases exponentially with the search depth.
 
 However, the polishing implementation limits the depth to six jumps and uses cost pruning and an expansion limit to reduce the practical search effort.
+
+At every beam-search depth, up to B paths expand up to d outgoing edges, the n node ranks are sorted, and the retained paths and visited-node arrays are copied. This accounts for the beam-search time bound above. Candidate evaluation and checkpoint writing add further work.
 
 The total optimization complexity also depends on the number of construction trials, cached lookahead calculations, evaluated candidates and the configured execution-time budget.
 
@@ -399,10 +441,12 @@ Additional memory is required for:
 | One graph lookahead vector | O(n) |
 | DFS repair state | O(h) |
 | Sorted edge indices for polishing | O(m) |
+| Beam paths and visited-node arrays | O(B(L + n)) |
+| Beam node ranks and parent labels | O(n) |
 
-For a fixed number of cached vectors and bounded search parameters, the dominant working-memory complexity is:
+For a fixed number of cached vectors, excluding output history, the dominant working-memory complexity is:
 
-**O(n + m + sL)**
+**O(n + m + sL + B(n + L))**
 
 Additional memory is used for cached endpoint information, optimization history and official evaluation structures.
 
@@ -416,7 +460,7 @@ For a dense graph, the graph storage alone has a worst-case complexity of O(n²)
 |:---|:---|
 | Python | Main implementation |
 | NumPy | Numerical operations and route representation |
-| Numba | Accelerated route construction and DFS search |
+| Numba | Accelerated route construction, DFS and beam search |
 | NetworkX | Graph operations in the official evaluator |
 | pytest | Automated testing |
 | Git & GitHub | Version control |
