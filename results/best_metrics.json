@@ -1,14 +1,14 @@
 {
-  "official_fitness": 308.05865135789645,
+  "official_fitness": 294.27482356368273,
   "origin_violations": 0,
   "path_violations": 0,
-  "window_violation": -0.0004547238349914551,
+  "window_violation": -0.0006945133209228516,
   "feasible": true,
-  "seed": 701,
+  "seed": 123,
   "phase": "final_official_validation",
-  "candidates": 3,
+  "candidates": 42,
   "path_lengths": [
-    334,
+    336,
     194,
     105,
     2,
@@ -19,6 +19,6 @@
     1,
     96,
     207,
-    331
+    336
   ]
 }

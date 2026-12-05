@@ -1,7 +1,7 @@
 ESA SpOC2 Wormhole Transportation Network
-OFFICIALLY VERIFIED FITNESS: 308.058651357896
+OFFICIALLY VERIFIED FITNESS: 294.274823563683
 Feasible: True
 Origin violations: 0
 Path violations: 0
-Window violation: -0.000454723835
-Bottleneck ship: 12
+Window violation: -0.000694513321
+Bottleneck ship: 1

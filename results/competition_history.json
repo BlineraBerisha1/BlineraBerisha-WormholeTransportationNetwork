@@ -1,26 +1,34 @@
 [
   {
-    "phase": "ALNS: short directed bridge repair",
-    "fitness": 309.77173662904534,
+    "phase": "resource constrained beam search",
+    "fitness": 296.7239056079052,
     "record": true,
-    "window_violation": -0.001264333724975586,
-    "candidates": 1,
-    "elapsed_seconds": 18.46
+    "window_violation": -0.0014110803604125977,
+    "candidates": 4,
+    "elapsed_seconds": 16.96
   },
   {
-    "phase": "ALNS: short directed bridge repair",
-    "fitness": 309.77173662904534,
-    "record": false,
-    "window_violation": -0.0004547238349914551,
-    "candidates": 2,
-    "elapsed_seconds": 18.67
+    "phase": "resource constrained beam search",
+    "fitness": 295.85782275717065,
+    "record": true,
+    "window_violation": -0.0014110803604125977,
+    "candidates": 8,
+    "elapsed_seconds": 22.34
   },
   {
-    "phase": "ALNS: short directed bridge repair",
-    "fitness": 308.05865135789645,
+    "phase": "resource constrained beam search",
+    "fitness": 294.8353540341486,
     "record": true,
-    "window_violation": -0.0004547238349914551,
-    "candidates": 3,
-    "elapsed_seconds": 24.66
+    "window_violation": -0.0010701417922973633,
+    "candidates": 16,
+    "elapsed_seconds": 33.15
+  },
+  {
+    "phase": "resource constrained beam search",
+    "fitness": 294.27482356368273,
+    "record": true,
+    "window_violation": -0.0006945133209228516,
+    "candidates": 27,
+    "elapsed_seconds": 46.56
   }
 ]
