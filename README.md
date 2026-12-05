@@ -208,7 +208,6 @@ WormholeTransportationNetwork/
 │   │   ├── polish.py
 │   │   └── beam_search.py
 │   │
-│   ├── output/
 │   └── tests/
 │       ├── test_competitive.py
 │       ├── test_final_solution.py
