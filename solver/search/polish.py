@@ -34,7 +34,6 @@ def _repair(offsets, targets, means, variances, edge_order, a, b, blocked,
         cost = costs[depth] + variances[j]
         # Outgoing edges are sorted by variance.
         if cost >= old_cost:
-            depth -= 1
             continue
         nxt = targets[j]
         duration = durations[depth] + means[j]
