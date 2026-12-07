@@ -355,7 +355,7 @@ The final saved solution was evaluated using the original ESA SpOC2 evaluation f
 
 | Metric | Result |
 |:---|---:|
-| **Best Fitness** | **294.27482356** |
+| **Best Verified Fitness Found** | **294.27482356** |
 | Feasible Solution | Yes |
 | Origin Violations | 0 |
 | Path Violations | 0 |
