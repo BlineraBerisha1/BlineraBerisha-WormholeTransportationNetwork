@@ -126,7 +126,8 @@ The algorithm:
 - Avoids occupied nodes and repeated visits within the replacement.
 - Respects the remaining arrival-time and jump constraints.
 
-Only officially verified improvements are accepted.
+Candidate solutions are accepted only after official feasibility
+verification and satisfaction of the solver's improvement criteria.
 
 This additional phase improved the previous fitness of **309.92642697** to **308.05865136**.
 
