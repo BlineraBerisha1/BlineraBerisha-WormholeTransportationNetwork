@@ -29,8 +29,12 @@ class NeighborhoodMoves:
         occ=self.occupancy(self.best_x,exclude=ship)
         for n in p[:a]:occ[n]+=1
         for n in p[b:]:occ[n]+=1
-        max_seg=min(k-1-a, min(g.jump_limit-k+seg_length,seg_length+80))
-        max_seg=min(g.jump_limit-k+seg_length,seg_length+80)
+        
+        max_seg = min(
+        g.jump_limit - k + seg_length,
+        seg_length + 80
+        )
+
         if max_seg<3:return False
         row,_=self.build(ship,lo,hi,occ,trials=trials,origin=int(p[a]),
                          endpoint=endpoint,max_steps=max_seg)
