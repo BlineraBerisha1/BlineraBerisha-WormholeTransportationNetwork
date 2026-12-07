@@ -23,6 +23,15 @@ The main objective is to **minimize the maximum accumulated variance cost among 
 
 This is not a simple shortest-path problem because the routes must also satisfy timing requirements and account for penalties caused by repeated node visits.
 
+The optimization objective can be expressed as:
+
+$$
+\min_{P_1,\ldots,P_{12}} \max_{1 \leq i \leq 12} C(P_i)
+$$
+
+where $P_i$ represents the route of spaceship $i$ and $C(P_i)$
+represents its accumulated variance cost, including node-visit penalties.
+
 ---
 
 ## The Network
