@@ -15,22 +15,53 @@
 
 This project is based on the **ESA SpOC2 Wormhole Transportation Network Challenge**.
 
-The task is to find efficient routes for 12 spaceships traveling through a large network of black holes connected by wormholes.
+The task is to find efficient routes for 12 spaceships travelling through
+a directed network of black holes connected by wormholes.
 
-Each spaceship must reach the same destination while respecting path and arrival-time constraints.
+Each spaceship must reach the same destination while respecting
+origin, path, jump and arrival-time constraints.
 
-The main objective is to **minimize the maximum accumulated variance cost among all 12 spaceships**.
+### Objective Function
 
-This is not a simple shortest-path problem because the routes must also satisfy timing requirements and account for penalties caused by repeated node visits.
-
-The optimization objective can be expressed as:
+The main objective is to minimize the maximum accumulated variance
+among all 12 spaceships, including penalties for repeated node visits.
 
 $$
-\min_{P_1,\ldots,P_{12}} \max_{1 \leq i \leq 12} C(P_i)
+\min_x J =
+\min_x \left(
+10^4 \cdot \max_i
+\sum_k 10^{\min(s_k(t)-1,10)} \nu_{i,k}
+\right)
 $$
 
-where $P_i$ represents the route of spaceship $i$ and $C(P_i)$
-represents its accumulated variance cost, including node-visit penalties.
+Where:
+
+- $x$ represents the decision vector containing all spaceship routes.
+- $\nu_{i,k}$ represents the variance of wormhole $k$ along the route of spaceship $i$.
+- $s_k(t)$ represents the visit count of the source node at the time of traversal.
+- $10^4$ is the official fitness scaling factor.
+
+### Arrival-Time Constraint
+
+The expected arrival time of each spaceship is:
+
+$$
+T_i = D_i + \sum_k \mu_{i,k}
+$$
+
+All spaceships must arrive within the allowed temporal window:
+
+$$
+\max_{i,j}|T_i-T_j| \leq 1
+$$
+
+Where $D_i$ is the initial delay and $\mu_{i,k}$ is the mean
+temporal offset of each traversed wormhole.
+
+This makes the problem a constrained minimax optimization problem
+rather than a standard shortest-path problem.
+
+Source: [Official ESA SpOC2 Challenge](https://optimize.esa.int/challenge/spoc-2-wormhole-transportation-network/About)
 
 ---
 
