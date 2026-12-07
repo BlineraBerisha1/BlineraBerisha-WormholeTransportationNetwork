@@ -317,11 +317,12 @@ The audit independently checks the challenge files, graph connections, route con
 
 ## Final Results
 
-The final saved solution was evaluated using the original ESA SpOC2 evaluation function.
+The final solution was verified using the original ESA SpOC2
+evaluation function.
 
 | Metric | Result |
 |:---|---:|
-| **Best Verified Fitness Found** | **294.27482356** |
+| **Best Verified Fitness** | **294.27482356** |
 | Feasible Solution | Yes |
 | Origin Violations | 0 |
 | Path Violations | 0 |
@@ -332,23 +333,18 @@ The final saved solution was evaluated using the original ESA SpOC2 evaluation f
 
 ### Fitness Improvement
 
-| Optimization Stage | Fitness |
+| Solution | Fitness |
 |:---|---:|
 | Official ESA example | 1243.89051172 |
-| Previous optimized solution | 309.92642697 |
-| Short-segment polishing | 308.05865136 |
-| Beam search (width 96) | 297.59382591 |
-| Final beam search (width 192) | **294.27482356** |
+| Final optimized solution | **294.27482356** |
+| Overall reduction | **76.34%** |
 
-The final solution achieves an approximately **76.34% reduction in fitness** compared to the official starting example.
+The final solution satisfies all challenge constraints and achieves
+a fitness reduction of approximately 76.34% compared to the
+official starting example.
 
-The beam-search phase improves the polished checkpoint by approximately **4.47%**. Ships 1 and 12 improved from 308.05105029 and 308.05865136 to 294.27482356 and 287.46547643; the other ten routes remained unchanged.
-
-A lower fitness value represents a better solution.
-
-The negative window violation confirms that the arrival-time constraint is satisfied.
-
-The saved solution and verification reports are available in the [`results/`](results/) directory.
+The saved solution and verification reports are available in the
+[`results/`](results/) directory.
 
 ### Reproducibility
 
