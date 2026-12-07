@@ -434,7 +434,10 @@ At every beam-search depth, up to B paths expand up to d outgoing edges, the n n
 
 The total optimization complexity also depends on the number of construction trials, cached lookahead calculations, evaluated candidates and the configured execution-time budget.
 
-The solver is heuristic and does not guarantee a globally optimal solution.
+The solver uses heuristic optimization to find high-quality feasible
+solutions within a limited execution time. Although global optimality
+is not guaranteed, every accepted solution is validated using the
+original ESA evaluator.
 
 ### Space Complexity
 
