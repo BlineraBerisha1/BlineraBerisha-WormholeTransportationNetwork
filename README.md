@@ -256,42 +256,48 @@ This evaluates the saved solution using the original ESA evaluator.
 ### 4. Run the Main Optimization
 
 ```powershell
-python run_competitive.py --minutes 10
+python run_competitive.py --minutes 10 --resume results/best_solution.npy --output-dir optimization_results
 ```
 
-By default, the solver starts from an available feasible checkpoint and attempts to improve it.
+Continues optimization from the saved solution using heuristic route
+construction and large neighborhood search.
 
 ### 5. Start from the Official ESA Example
 
 ```powershell
-python run_competitive.py --minutes 10 --resume results/best_solution.npy --output-dir optimization_results
+python -m solver.competitive --from-example --output-dir fresh_results --minutes 10 --seed 20261115
 ```
 
-This starts exclusively from the original ESA example rather than the previously optimized solution.
+Runs the optimization from the original ESA example, independently
+of previously optimized solutions.
 
-The generated results are saved separately, preserving the final submitted solution.
-
-### 6. Run Short-Segment Polishing
+### 6. Run Short-Segment Optimization
 
 ```powershell
 python -m solver.competitive --resume results/best_solution.npy --output-dir polish_results --polish-only --minutes 2 --seed 701
 ```
 
-This runs the additional polishing phase using an existing feasible checkpoint.
+Uses bounded DFS to search for lower-cost replacements of short
+route segments.
 
-The output directory must not already contain a saved solution.
+### 7. Reproduce the Final Solution Using Beam Search
 
-### 7. Reproduce the Beam Search Improvement
-
-The previous verified checkpoint is included separately, so the improvement can be reproduced without overwriting the final result. Run from the repository root using new output directories:
+The included checkpoint and fixed random seeds allow the final
+beam-search optimization to be reproduced.
 
 ```powershell
 python -m solver.search.beam_search --resume checkpoints/polished_308.npy --output-dir reproduce_beam_1 --minutes 10 --width 96 --seed 112 --target 299.99 --iterations 3
+
 python -m solver.search.beam_search --resume reproduce_beam_1/best_solution.npy --output-dir reproduce_beam_2 --minutes 10 --width 192 --seed 123 --target 270 --iterations 42
+
 python verify.py --solution reproduce_beam_2/best_solution.npy --output-dir verified_294
 ```
 
-Expected scores: approximately 297.593826 and 294.274824, respectively. The iteration limit and random seed improve reproducibility; results may vary between dependency versions and platforms.
+**Expected final fitness: 294.27482356**
+
+Use new output directories when running optimization experiments
+to preserve the original saved solution. Results may vary depending
+on execution time, hardware and dependency versions.
 
 ### 8. Run Automated Tests
 
@@ -348,13 +354,15 @@ The saved solution and verification reports are available in the
 
 ### Reproducibility
 
-The solver supports configurable random seeds and separate output directories.
+The solver supports configurable random seeds, execution-time
+limits and separate output directories.
 
-The improvement from 309.92642697 to 308.05865136 was reproduced using the previous optimized checkpoint, seed 701 and a two-minute polishing budget.
+Since the optimization process is heuristic and stochastic,
+results may vary depending on the execution time, random seed
+and hardware.
 
-The beam-search improvement was reproduced independently using the two fixed-seed commands above. The search is stochastic and time-limited. Results from fresh runs may vary depending on the random seed, available execution time and hardware.
-
-The saved final solution can be verified independently without rerunning the optimization.
+The saved final solution can be verified independently without
+rerunning the optimization.
 
 ---
 
