@@ -16,14 +16,13 @@ class FastEvaluator:
     def __init__(self,network:SparseNetwork):self.net=network
     def score(self,paths:Sequence[np.ndarray])->Score:
         net=self.net
-        source=[];dest=[];ship=[];jump=[]
+        source=[];dest=[];ship=[]
         for s,p in enumerate(paths):
             p=np.asarray(p,dtype=np.int32)
             n=len(p)
             source.append(p)
             dest.append(np.r_[p[1:],net.destination].astype(np.int32))
             ship.append(np.full(n,s,dtype=np.int16))
-            jump.append(np.arange(n,dtype=np.int16))
         source=np.concatenate(source)
         dest=np.concatenate(dest)
         ship=np.concatenate(ship)
