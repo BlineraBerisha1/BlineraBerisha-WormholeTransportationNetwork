@@ -63,90 +63,55 @@ A valid solution must respect:
 
 ## My Approach
 
-I approached the problem using **graph-based heuristics and iterative optimization**.
-
-Instead of exploring every possible combination of routes, I used efficient data structures and search strategies to construct and improve promising solutions.
+I approached the problem using graph algorithms, heuristic search
+and iterative optimization.
 
 ### 1. Graph Representation
 
-The wormhole network is represented as a directed weighted graph.
+First, I represented the wormhole network as a directed weighted
+graph using Compressed Sparse Row (CSR). This allows efficient
+access to outgoing edges while reducing memory usage.
 
-The competitive solver uses a **Compressed Sparse Row (CSR)** representation, allowing efficient access to outgoing edges without storing a large adjacency matrix.
+### 2. Heuristic Route Construction
 
-### 2. Route Construction
+I used a greedy construction approach combined with a
+Lagrangian-inspired scoring function and discounted graph lookahead.
 
-Candidate routes are constructed using a heuristic that considers:
+The algorithm considers variance, travel time, arrival constraints
+and node occupancy when constructing routes for the 12 spaceships.
 
-- Wormhole variance.
-- Expected travel time.
-- Allowed starting nodes.
-- Arrival-time constraints.
-- Repeated node usage.
+### 3. Large Neighborhood Search (ALNS)
 
-A Lagrangian-inspired scoring function balances the variance cost and required travel time.
+To improve the initial solutions, I implemented an ALNS-inspired
+approach that focuses on the most expensive spaceship routes.
 
-The construction process also uses discounted graph lookahead to identify promising future connections.
-
-### 3. Coordinating the Spaceships
-
-The routes cannot be optimized independently.
-
-All 12 spaceships must arrive within the same allowed time window. Therefore, the solver constructs and adjusts routes while considering the arrival times and node usage of the other ships.
-
-Occupancy penalties discourage multiple spaceships from visiting the same nodes.
-
-### 4. Large Neighborhood Search
-
-The optimization objective depends on the spaceship with the highest accumulated cost.
-
-The solver focuses on expensive routes using an ALNS-inspired large neighborhood search approach.
-
-The main improvement operations are:
-
+The main operations include:
 - Variable-length segment replacement.
 - Complete route reconstruction.
 - Bottleneck-focused optimization.
-- Construction restarts using shifted arrival windows.
+- Restarts using different arrival windows.
 
-These operations explore alternative route structures while attempting to preserve feasibility.
+### 4. Short-Segment Optimization (DFS)
 
-### 5. Short-Segment Polishing
+I used bounded Depth-First Search to find lower-cost replacements
+for short route segments.
 
-An additional optimization phase was introduced to improve the existing solution after the main search reached a plateau.
+Cost pruning, depth limits and occupancy checks reduce unnecessary
+exploration while maintaining route constraints.
 
-This phase uses **bounded Depth-First Search (DFS)** to find lower-cost replacements for short route segments.
+### 5. Resource-Constrained Beam Search
 
-The algorithm:
+Finally, I implemented beam search to explore multiple promising
+partial routes simultaneously instead of selecting only one path
+at each step.
 
-- Dynamically selects the two most expensive spaceship routes.
-- Selects segments containing 2–6 jumps.
-- Searches for alternative directed connections.
-- Prioritizes edges with lower variance.
-- Prunes paths that cannot improve the original segment cost.
-- Avoids occupied nodes and repeated visits within the replacement.
-- Respects the remaining arrival-time and jump constraints.
+The algorithm ranks candidates based on variance, travel time
+and graph lookahead while respecting the problem constraints.
 
-Candidate solutions are accepted only after official feasibility
-verification and satisfaction of the solver's improvement criteria.
+All promising solutions are checked using the original ESA evaluator.
+The best verified solution is saved automatically.
 
-This additional phase improved the previous fitness of **309.92642697** to **308.05865136**.
-
-### 6. Resource-Constrained Beam Search
-
-The greedy route constructor chooses one next node at a time. Beam search instead maintains up to **B** promising partial paths at each depth.
-
-For each candidate extension, the ranking combines:
-
-- Accumulated variance (lower is better).
-- Signed progress toward the required arrival time, weighted by a Lagrange price.
-- Discounted graph lookahead.
-- Optional random noise for exploration.
-
-The algorithm keeps the best candidate for each end node, then selects the best B candidates overall. It avoids repeated nodes and source nodes occupied by other ships, and tests whether a route can reach the destination within the arrival interval and 500-jump limit. Each trial targets the most expensive ship. The official evaluator decides whether to accept the new solution.
-
-Two runs with beam widths 96 and 192 improved the score from **308.05865136** to **297.59382591**, then to **294.27482356**.
-
-### 7. Verification and Saving
+### 6. Verification and Saving
 
 Candidate solutions are first evaluated using a faster internal evaluator.
 
@@ -299,7 +264,7 @@ By default, the solver starts from an available feasible checkpoint and attempts
 ### 5. Start from the Official ESA Example
 
 ```powershell
-python -m solver.competitive --from-example --output-dir fresh_results --minutes 10 --seed 20261115
+python run_competitive.py --minutes 10 --resume results/best_solution.npy --output-dir optimization_results
 ```
 
 This starts exclusively from the original ESA example rather than the previously optimized solution.
@@ -409,7 +374,6 @@ Let:
 - `I` = Number of graph lookahead iterations.
 - `T` = Number of construction trials.
 - `h` = Maximum DFS repair depth.
-- `C` = Number of evaluated candidates.
 - `B` = Beam width (maximum retained partial paths).
 - `R` = Number of beam-search trials.
 
